@@ -1,0 +1,523 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{./screenshots/}}
+
+\definecolor{codebg}{RGB}{245,246,248}
+\definecolor{codeborder}{RGB}{210,214,220}
+\definecolor{codecomment}{RGB}{100,116,139}
+\definecolor{codekw}{RGB}{29,78,216}
+\definecolor{codestr}{RGB}{21,128,61}
+
+\lstdefinelanguage{JavaScript}{
+  keywords={const,let,var,function,async,await,return,if,else,for,of,try,catch,throw,new,class,extends,require,module,exports,true,false,null,undefined},
+  sensitive=true,
+  comment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]',
+  morestring=[b]"
+}
+
+\lstset{
+  language=JavaScript,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeborder},
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecomment}\itshape,
+  stringstyle=\color{codestr},
+  breaklines=true,
+  showstringspaces=false,
+  tabsize=2,
+  numbers=none,
+  xleftmargin=6pt,
+  xrightmargin=6pt,
+  aboveskip=6pt,
+  belowskip=10pt
+}
+
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.6em}{}[\titlerule]
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\setlist{nosep,leftmargin=1.6em}
+
+\begin{document}
+
+% -------------------- TITLE PAGE --------------------
+\begin{titlepage}
+  \centering
+  \vspace*{1.6cm}
+  {\Large\bfseries Muthoot Institute of Technology and Science, Kochi\par}
+  \vspace{0.25cm}
+  {\normalsize Department of Computer Science and Engineering \quad|\quad Batch: CSE/2024--28\par}
+  \vspace{1.2cm}
+  {\small\textsc{Project Report}\par}
+  \vspace{0.5cm}
+  {\Huge\bfseries E-Commerce Order and Inventory Management API\par}
+  \vspace{0.35cm}
+  {\large Project 3 --- Node.js \& Express.js REST Backend\par}
+  \vspace{1.5cm}
+
+  \begin{tabular}{rl}
+    \toprule
+    \textbf{Project Directory:} & \texttt{C:\textbackslash Users\textbackslash vargh\textbackslash Downloads\textbackslash ecommerce-api} \\
+    \textbf{Technology Stack:}  & Node.js v26.4.0, Express.js 4.x (CommonJS) \\
+    \textbf{Storage:}           & JSON File Persistence (\texttt{fs}) \\
+    \textbf{Events:}            & Node.js \texttt{EventEmitter} (4 Domain Events) \\
+    \textbf{Entities:}          & 5 (Product, Customer, Cart, Order, Payment) \\
+    \textbf{API Testing:}       & Postman Collection v2.1 \& \texttt{verifyApi.js} \\
+    \textbf{Date:}              & December 25, 2026 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{1.6cm}
+  {\normalsize\bfseries Team Members\par}
+  \vspace{0.4cm}
+  \begin{tabular}{cl}
+    \toprule
+    \textbf{Sl. No.} & \textbf{Name} \\
+    \midrule
+    1 & SAARANG UDAYAN \\
+    2 & VARGHESE JIBU \\
+    3 & VISHNU MOHANAN \\
+    4 & ABHIJITH THAMPI B J \\
+    \bottomrule
+  \end{tabular}
+
+  \vfill
+  {\small\textbf{Batch:} CSE/2024--28 \qquad\qquad \textbf{Institution:} Muthoot Institute of Technology and Science, Kochi\par}
+  \vspace*{0.8cm}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% -------------------- 1. ABSTRACT --------------------
+\section{Abstract}
+This report documents the design, implementation, and verification of the \textbf{E-Commerce Order and Inventory Management REST API} built using \textbf{Node.js} and \textbf{Express.js} (CommonJS). The backend manages five business entities---\textbf{Product}, \textbf{Customer}, \textbf{Cart}, \textbf{Order}, and \textbf{Payment}---stored persistently in JSON files via the \texttt{fs} core module.
+
+The system computes all prices and totals on the server, validates inventory across every item before accepting an order, prevents negative stock through serialized asynchronous locking, simulates both failed and successful payments, restores stock on eligible cancellations, and emits four domain events (\texttt{orderPlaced}, \texttt{paymentProcessed}, \texttt{orderCancelled}, \texttt{lowStockDetected}) using \texttt{EventEmitter}. No frontend is required; all functionality is demonstrated through REST endpoints, an automated 12-suite test script (\texttt{npm test}), and a 30-request Postman v2.1 collection.
+
+% -------------------- 2. PROBLEM STATEMENT & REQUIREMENTS --------------------
+\section{Problem Statement and Functional Requirements}
+\subsection{Problem Statement}
+Develop an E-Commerce Order and Inventory Management REST API for a small online retailer. The application manages products, customers, shopping carts, orders, and payments. Customers can add products to a cart and place orders. The backend verifies inventory before accepting an order and updates stock accordingly. Payment processing is simulated; no real payment gateway is required.
+
+\subsection{Functional Requirements}
+\begin{table}[H]
+\centering
+\caption{Functional Requirements Traceability Matrix}
+\small
+\begin{tabular}{@{}cllc@{}}
+\toprule
+\textbf{\#} & \textbf{Functional Requirement} & \textbf{Endpoint(s)} & \textbf{Status} \\
+\midrule
+1 & Create, update, search, and retrieve products & \texttt{POST/PUT/GET /api/products}, \texttt{GET /api/products/:id} & Done \\
+2 & Register and retrieve customers & \texttt{POST /api/customers}, \texttt{GET /api/customers/:id} & Done \\
+3 & Add products to a customer's cart & \texttt{POST /api/carts/:customerId/items} & Done \\
+4 & Update quantities and remove items from cart & \texttt{PUT/DELETE /api/carts/:customerId/items/:productId} & Done \\
+5 & Calculate the cart total on the server & \texttt{GET /api/carts/:customerId} (\texttt{utils/pricing.js}) & Done \\
+6 & Place an order after validating inventory & \texttt{POST /api/orders} (\texttt{utils/inventory.js}) & Done \\
+7 & Simulate payment success or failure & \texttt{POST /api/payments} (\texttt{simulateFailure} / \texttt{outcome}) & Done \\
+8 & Retrieve orders by customer or order status & \texttt{GET /api/orders/customer/:customerId}, \texttt{?status=} & Done \\
+9 & Cancel eligible orders and restore stock & \texttt{PATCH /api/orders/:id/cancel} & Done \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% -------------------- 3. ENTITIES & DATA MODEL --------------------
+\section{Entities and Data Model (Maximum 5)}
+Line items (product ID, quantity, and price) are stored as embedded arrays inside \texttt{Cart} and \texttt{Order} rather than as a separate entity, keeping the project strictly at \textbf{five business entities}. Every entity uses a unique prefixed ID for data integrity and cross-entity referencing.
+
+\begin{table}[H]
+\centering
+\caption{Business Entities and Key Attributes}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Entity} & \textbf{ID Prefix} & \textbf{Attributes} \\
+\midrule
+Product  & \texttt{PRD-} & \texttt{productId}, \texttt{name}, \texttt{category}, \texttt{price}, \texttt{stockQuantity}, \texttt{status} \\
+Customer & \texttt{CUS-} & \texttt{customerId}, \texttt{name}, \texttt{email} (unique), \texttt{phone}, \texttt{address} \\
+Cart     & \texttt{CRT-} & \texttt{cartId}, \texttt{customerId}, \texttt{items[]}, \texttt{totalAmount}, \texttt{updatedAt} \\
+Order    & \texttt{ORD-} & \texttt{orderId}, \texttt{customerId}, \texttt{items[]}, \texttt{totalAmount}, \texttt{orderDate}, \texttt{status} \\
+Payment  & \texttt{PAY-} & \texttt{paymentId}, \texttt{orderId}, \texttt{amount}, \texttt{method}, \texttt{paymentStatus}, \texttt{transactionReference} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% -------------------- 4. REST API SPECIFICATION --------------------
+\section{REST API Endpoints}
+All 18 suggested endpoints plus utility routes (\texttt{/}, \texttt{/api/health}, \texttt{GET /api/customers}, \texttt{DELETE /api/carts/:customerId}, and \texttt{GET /api/payments}) are implemented.
+
+\begin{longtable}{@{}llll@{}}
+\caption{Implemented REST API Endpoints} \\
+\toprule
+\textbf{Method} & \textbf{Endpoint} & \textbf{Description} & \textbf{Status Codes} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Method} & \textbf{Endpoint} & \textbf{Description} & \textbf{Status Codes} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{GET}    & \texttt{/}                                          & Root API directory                        & 200 \\
+\texttt{GET}    & \texttt{/api/health}                                & Health check and \texttt{os} runtime info & 200 \\
+\texttt{POST}   & \texttt{/api/products}                              & Create product                            & 201, 400 \\
+\texttt{GET}    & \texttt{/api/products}                              & List/search (\texttt{?category=Electronics}) & 200, 400 \\
+\texttt{GET}    & \texttt{/api/products/:id}                          & Get product by ID                         & 200, 404 \\
+\texttt{PUT}    & \texttt{/api/products/:id}                          & Update product                            & 200, 400, 404 \\
+\texttt{POST}   & \texttt{/api/customers}                             & Register customer (unique email)          & 201, 400, 409 \\
+\texttt{GET}    & \texttt{/api/customers}                             & List customers                            & 200 \\
+\texttt{GET}    & \texttt{/api/customers/:id}                         & Get customer by ID                        & 200, 404 \\
+\texttt{GET}    & \texttt{/api/carts/:customerId}                     & Get cart with server-calculated total     & 200, 404 \\
+\texttt{POST}   & \texttt{/api/carts/:customerId/items}               & Add item to cart                          & 200, 201, 400, 404, 409 \\
+\texttt{PUT}    & \texttt{/api/carts/:customerId/items/:productId}    & Update cart item quantity                 & 200, 400, 404, 409 \\
+\texttt{DELETE} & \texttt{/api/carts/:customerId/items/:productId}    & Remove item from cart                     & 200, 404 \\
+\texttt{DELETE} & \texttt{/api/carts/:customerId}                     & Clear cart                                & 200, 404 \\
+\texttt{POST}   & \texttt{/api/orders}                                & Place order (from cart or \texttt{items[]}) & 201, 400, 404, 409 \\
+\texttt{GET}    & \texttt{/api/orders}                                & List orders (\texttt{?status=}, \texttt{?customerId=}) & 200 \\
+\texttt{GET}    & \texttt{/api/orders/customer/:customerId}           & Get orders by customer                    & 200, 404 \\
+\texttt{GET}    & \texttt{/api/orders/:id}                            & Get order by ID                           & 200, 404 \\
+\texttt{PATCH}  & \texttt{/api/orders/:id/cancel}                     & Cancel eligible order \& restore stock    & 200, 404, 409 \\
+\texttt{POST}   & \texttt{/api/payments}                              & Process simulated payment                 & 201, 400, 402, 404, 409 \\
+\texttt{GET}    & \texttt{/api/payments}                              & List payments (\texttt{?status=})         & 200 \\
+\texttt{GET}    & \texttt{/api/payments/order/:orderId}               & Get payments for an order                 & 200, 404 \\
+\end{longtable}
+
+% -------------------- 5. BUSINESS RULES & TECHNICAL COMPLIANCE --------------------
+\section{Business Rules and Node.js Concepts}
+
+\subsection{Business Rules Enforced}
+\begin{enumerate}
+  \item Product price must be strictly positive (\texttt{price > 0}).
+  \item Cart and order quantities must be positive integers (\texttt{quantity > 0}).
+  \item Server calculates all line totals and order totals; client-supplied totals are ignored.
+  \item Duplicate product IDs in an order are merged and stock is validated for \textbf{all} items before deducting.
+  \item Stock can never become negative (\texttt{409 Conflict} on insufficient stock).
+  \item Payment amount must strictly match \texttt{order.totalAmount} (compared in integer cents).
+  \item Failed payments return \texttt{402 Payment Required}, store \texttt{FAILED}, and never confirm the order.
+  \item Cancelled orders cannot be cancelled again (\texttt{409 Conflict}). Eligible cancellation statuses are \texttt{PENDING\_PAYMENT}, \texttt{PAYMENT\_FAILED}, and \texttt{CONFIRMED}.
+\end{enumerate}
+
+\subsection{Common Technical Requirements and Node.js Concepts}
+\begin{table}[H]
+\centering
+\caption{Compliance with Node.js \& Common Technical Guidelines}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Requirement} & \textbf{Implementation in Project} \\
+\midrule
+Node.js, Express.js, NPM, \texttt{package.json} & Express 4.x with \texttt{start}, \texttt{dev}, \texttt{reset-data}, and \texttt{test} scripts \\
+JS Fundamentals (arrays, objects, JSON) & \texttt{Map}, \texttt{filter}, \texttt{reduce}, JSON serialization across controllers \\
+Core Modules (\texttt{fs}, \texttt{path}, \texttt{events}, \texttt{http}, \texttt{os}, \texttt{url}) & Used in \texttt{fileStore}, \texttt{constants}, \texttt{eventBus}, \texttt{server}, \texttt{app}, \texttt{requestLogger} \\
+Local Modules \& CommonJS & \texttt{require()} / \texttt{module.exports} for pricing, inventory, store, IDs \\
+Express Router \& \texttt{express.json()} / \texttt{req.body} & Five resource routers in \texttt{src/routes/} with parsed JSON bodies \\
+Validation \& Request Logging Middleware & \texttt{src/middleware/validate.js}, \texttt{requestLogger.js}, \texttt{errorHandler.js} \\
+Callbacks, Promises, \texttt{async/await} & \texttt{fs.appendFile} callbacks, \texttt{Promise.all}, async lock queue \\
+\texttt{EventEmitter} Domain Events & \texttt{orderPlaced}, \texttt{paymentProcessed}, \texttt{orderCancelled}, \texttt{lowStockDetected} \\
+JSON File Persistence & Atomic temp-file write + rename in \texttt{./data/*.json} \\
+Postman Demonstration (No Frontend) & 30-request Postman v2.1 collection with \texttt{pm.test()} assertions \\
+Entity Limit ($\le 5$) \& Unique IDs & 5 entities with prefixed IDs (\texttt{PRD-}, \texttt{CUS-}, \texttt{CRT-}, \texttt{ORD-}, \texttt{PAY-}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% -------------------- 6. PROJECT STRUCTURE --------------------
+\section{Project Structure}
+\begin{verbatim}
+ecommerce-api/
+|-- data/       products.json, customers.json, carts.json, orders.json, payments.json
+|-- logs/       events.log, requests.log
+|-- postman/    E-Commerce-Order-Inventory-API.postman_collection.json (30 requests)
+|-- scripts/    seedData.js, verifyApi.js
+|-- src/
+|   |-- config/       constants.js
+|   |-- controllers/  product, customer, cart, order, payment controllers
+|   |-- events/       eventBus.js, listeners.js
+|   |-- middleware/   requestLogger.js, validate.js, errorHandler.js
+|   |-- routes/       product, customer, cart, order, payment routers
+|   |-- utils/        appError.js, fileStore.js, idGenerator.js, inventory.js, pricing.js
+|   |-- app.js
+|   `-- server.js
+`-- package.json
+\end{verbatim}
+
+% -------------------- 7. MINIMIZED KEY CODE --------------------
+\section{Key Source Code Excerpts}
+To keep this report concise, only the essential core logic of each module is included below. Full source files reside in \texttt{C:\textbackslash Users\textbackslash vargh\textbackslash Downloads\textbackslash ecommerce-api\textbackslash src\textbackslash}.
+
+\subsection{Server Bootstrap (\texttt{src/server.js})}
+\begin{lstlisting}
+const http = require('http');
+const app = require('./app');
+const { PORT } = require('./config/constants');
+const { ensureDataFiles } = require('./utils/fileStore');
+const { registerEventListeners } = require('./events/listeners');
+
+async function startServer() {
+  await ensureDataFiles();
+  registerEventListeners();
+  http.createServer(app).listen(PORT, () => {
+    console.log(`Server : http://localhost:${PORT}`);
+  });
+}
+startServer();
+\end{lstlisting}
+
+\subsection{Express App Assembly (\texttt{src/app.js})}
+\begin{lstlisting}
+const express = require('express');
+const os = require('os');
+const requestLogger = require('./middleware/requestLogger');
+const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
+
+const app = express();
+app.use(express.json());
+app.use(requestLogger);
+
+app.get('/api/health', (req, res) => {
+  res.json({ success: true, status: 'OK', node: process.version, platform: os.platform() });
+});
+
+app.use('/api/products', require('./routes/productRoutes'));
+app.use('/api/customers', require('./routes/customerRoutes'));
+app.use('/api/carts', require('./routes/cartRoutes'));
+app.use('/api/orders', require('./routes/orderRoutes'));
+app.use('/api/payments', require('./routes/paymentRoutes'));
+
+app.use(notFoundHandler);
+app.use(errorHandler);
+module.exports = app;
+\end{lstlisting}
+
+\subsection{Server-Side Pricing Module (\texttt{src/utils/pricing.js})}
+\begin{lstlisting}
+const roundCurrency = (v) => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
+const toCents = (v) => Math.round(Number(v) * 100);
+
+function buildPricedItems(rawItems, products) {
+  const map = new Map(products.map((p) => [p.productId, p]));
+  const items = rawItems.map(({ productId, quantity }) => {
+    const p = map.get(productId);
+    const unitPrice = roundCurrency(p.price);
+    return { productId: p.productId, name: p.name, quantity, unitPrice, lineTotal: roundCurrency(unitPrice * quantity) };
+  });
+  const totalAmount = roundCurrency(items.reduce((s, i) => s + i.lineTotal, 0));
+  return { items, totalAmount };
+}
+
+const amountsMatch = (expected, actual) => toCents(expected) === toCents(actual);
+module.exports = { roundCurrency, buildPricedItems, amountsMatch };
+\end{lstlisting}
+
+\subsection{Inventory Validation and Stock Deduction (\texttt{src/utils/inventory.js})}
+\begin{lstlisting}
+function normalizeAndMergeItems(items) {
+  const merged = new Map();
+  for (const item of items) {
+    merged.set(item.productId, (merged.get(item.productId) || 0) + Number(item.quantity));
+  }
+  return Array.from(merged, ([productId, quantity]) => ({ productId, quantity }));
+}
+
+function validateStockForItems(items, products) {
+  const map = new Map(products.map((p) => [p.productId, p]));
+  const issues = [];
+  for (const item of items) {
+    const p = map.get(item.productId);
+    if (!p) issues.push({ productId: item.productId, reason: 'PRODUCT_NOT_FOUND' });
+    else if (item.quantity > p.stockQuantity)
+      issues.push({ productId: p.productId, requestedQuantity: item.quantity, availableStock: p.stockQuantity, reason: 'INSUFFICIENT_STOCK' });
+  }
+  if (issues.length) throw new AppError('Order failed inventory validation', 409, { issues });
+}
+
+function deductStock(products, items, threshold = 5) {
+  const qty = new Map(items.map((i) => [i.productId, Number(i.quantity)]));
+  const lowStockAlerts = [];
+  const updatedProducts = products.map((p) => {
+    const d = qty.get(p.productId);
+    if (!d) return p;
+    const nextStock = p.stockQuantity - d;
+    if (nextStock < 0) throw new AppError('Stock cannot become negative', 409);
+    const updated = { ...p, stockQuantity: nextStock, status: nextStock > 0 ? 'ACTIVE' : 'OUT_OF_STOCK' };
+    if (nextStock <= threshold) lowStockAlerts.push({ productId: p.productId, name: p.name, remainingStock: nextStock, threshold });
+    return updated;
+  });
+  return { updatedProducts, lowStockAlerts };
+}
+\end{lstlisting}
+
+\subsection{Atomic JSON Persistence with Async Lock (\texttt{src/utils/fileStore.js})}
+\begin{lstlisting}
+const fs = require('fs');
+const fsp = fs.promises;
+const path = require('path');
+let storeLockQueue = Promise.resolve();
+
+async function readCollection(fileName) {
+  const raw = await fsp.readFile(path.join(DATA_DIR, fileName), 'utf8');
+  return raw.trim() ? JSON.parse(raw) : [];
+}
+
+async function writeCollection(fileName, records) {
+  const filePath = path.join(DATA_DIR, fileName);
+  const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+  await fsp.writeFile(tmpPath, JSON.stringify(records, null, 2), 'utf8');
+  await fsp.rename(tmpPath, filePath);
+}
+
+function withStoreLock(operation) {
+  const result = storeLockQueue.then(() => operation());
+  storeLockQueue = result.catch(() => {});
+  return result;
+}
+\end{lstlisting}
+
+\subsection{EventEmitter Bus and Listeners (\texttt{src/events/})}
+\begin{lstlisting}
+const EventEmitter = require('events');
+const fs = require('fs');
+const eventBus = new EventEmitter();
+
+function logEvent(event, payload) {
+  const line = JSON.stringify({ timestamp: new Date().toISOString(), event, payload }) + '\n';
+  fs.appendFile(EVENTS_LOG_FILE, line, 'utf8', () => {});
+}
+
+['orderPlaced', 'paymentProcessed', 'orderCancelled', 'lowStockDetected'].forEach((name) => {
+  eventBus.on(name, (payload) => {
+    console.log(`[EVENT:${name}]`, JSON.stringify(payload));
+    logEvent(name, payload);
+  });
+});
+\end{lstlisting}
+
+\subsection{Order Placement Core (\texttt{src/controllers/orderController.js})}
+\begin{lstlisting}
+const merged = normalizeAndMergeItems(rawItems);
+validateStockForItems(merged, products);
+const { items: pricedItems, totalAmount } = buildPricedItems(merged, products);
+const { updatedProducts, lowStockAlerts } = deductStock(products, merged);
+
+const newOrder = { orderId: generateId('ORD'), customerId, items: pricedItems,
+  totalAmount, orderDate: new Date().toISOString(), status: 'PENDING_PAYMENT' };
+// Persist products, orders, and cleared cart inside withStoreLock(), then emit events:
+eventBus.emit('orderPlaced', { orderId: newOrder.orderId, customerId, totalAmount });
+lowStockAlerts.forEach((a) => eventBus.emit('lowStockDetected', a));
+\end{lstlisting}
+
+\subsection{Simulated Payment Core (\texttt{src/controllers/paymentController.js})}
+\begin{lstlisting}
+if (order.status === 'CANCELLED') throw new AppError('Cannot pay cancelled order', 409);
+if (!amountsMatch(order.totalAmount, amount)) throw new AppError('Amount mismatch', 400);
+
+const shouldFail = simulateFailure === true || String(outcome).toUpperCase() === 'FAILED';
+const paymentStatus = shouldFail ? 'FAILED' : 'SUCCESS';
+const nextStatus = shouldFail ? 'PAYMENT_FAILED' : 'CONFIRMED';
+
+eventBus.emit('paymentProcessed', { paymentId, orderId, amount, paymentStatus, transactionReference });
+return res.status(shouldFail ? 402 : 201).json({ success: !shouldFail, data: payment, orderStatus: nextStatus });
+\end{lstlisting}
+
+% -------------------- 8. SCREENSHOTS --------------------
+\section{Execution Screenshots}
+
+\subsection{Browser Output Screenshots}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{01_browser_root.png}
+  \caption{Browser response for \texttt{GET http://localhost:3000/} showing API metadata and available endpoints.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{02_browser_products.jpg}
+  \caption{Browser response for \texttt{GET http://localhost:3000/api/products} showing all 5 seeded products.}
+\end{figure}
+
+\subsection{Terminal Output Screenshots}
+All terminal screenshots below were captured in plain Windows Command Prompt format from \texttt{C:\textbackslash Users\textbackslash vargh\textbackslash Downloads\textbackslash ecommerce-api}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{03_cmd_npm_start.png}
+  \caption{Starting the server with \texttt{npm start} and live request/event console logs (run on port 3001 alongside the existing port 3000 instance).}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{04_cmd_npm_test.png}
+  \caption{Automated verification suite (\texttt{npm test}): all 12 test cases passing and all 4 \texttt{EventEmitter} events emitted.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{05_cmd_cart_and_order.png}
+  \caption{Adding items to cart (ignoring client total), placing an order (stock \texttt{8 $\to$ 4}, low-stock warning), and verifying updated product stock.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{06_cmd_errors_and_payment_fail.png}
+  \caption{Negative test cases: over-ordering (\texttt{409}), payment amount mismatch (\texttt{400}), simulated payment failure (\texttt{402}), and double cancellation (\texttt{409}).}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{07_cmd_cancel_confirm_events.png}
+  \caption{Order cancellation restoring stock (\texttt{4 $\to$ 8}), successful \texttt{UPI} payment (\texttt{CONFIRMED}), status filter query, health check, and \texttt{logs\textbackslash events.log}.}
+\end{figure}
+
+% -------------------- 9. POSTMAN ACCEPTANCE TESTS --------------------
+\section{Postman Acceptance Tests}
+The collection \texttt{postman/E-Commerce-Order-Inventory-API.postman\_collection.json} (Postman v2.1, 6 folders, 30 requests) covers every required acceptance test with automated \texttt{pm.test(...)} assertions and chained collection variables.
+
+\begin{table}[H]
+\centering
+\caption{Required Acceptance Tests Mapping}
+\small
+\begin{tabular}{@{}llc@{}}
+\toprule
+\textbf{Acceptance Test Requirement} & \textbf{Verified Endpoint / Assertion} & \textbf{Status} \\
+\midrule
+Create products and a customer & \texttt{POST /api/products} (\texttt{201}), \texttt{POST /api/customers} (\texttt{201}) & Pass \\
+Add products to cart \& get calculated total & \texttt{POST /api/carts/:id/items}, \texttt{GET /api/carts/:id} & Pass \\
+Place an order and verify stock changes & \texttt{POST /api/orders} (\texttt{201}), \texttt{GET /api/products/:id} (\texttt{8 $\to$ 4}) & Pass \\
+Attempt to order more units than available & \texttt{POST /api/orders} with qty \texttt{50} (\texttt{409 INSUFFICIENT\_STOCK}) & Pass \\
+Simulate a failed payment & \texttt{POST /api/payments} (\texttt{402}, \texttt{PAYMENT\_FAILED}) & Pass \\
+Cancel eligible order \& verify stock restored & \texttt{PATCH /api/orders/:id/cancel} (\texttt{200}, \texttt{4 $\to$ 8}) & Pass \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% -------------------- 10. CONCLUSION --------------------
+\section{Conclusion and Future Scope}
+The \textbf{E-Commerce Order and Inventory Management API} fulfills all functional requirements, business rules, the 5-entity constraint, and Node.js technical guidelines. Server-side pricing, atomic inventory checks, serialized JSON persistence, simulated payment handling, policy-based cancellations, and \texttt{EventEmitter} audit logging were verified cleanly through both \texttt{npm test} (12/12 passed) and the Postman v2.1 collection (30 requests).
+
+\textbf{Future Enhancements:}
+\begin{itemize}
+  \item Migrate JSON storage to PostgreSQL or MongoDB for multi-instance scalability.
+  \item Add JWT authentication and role-based access control (Admin / Customer).
+  \item Integrate a sandbox payment gateway webhook with idempotency keys.
+  \item Add Swagger/OpenAPI documentation and order shipping/delivery status transitions.
+\end{itemize}
+
+\end{document}

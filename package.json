@@ -1,0 +1,25 @@
+{
+  "name": "ecommerce-order-inventory-api",
+  "version": "1.0.0",
+  "description": "E-Commerce Order and Inventory Management REST API built with Node.js, Express, EventEmitter, and JSON file persistence.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "reset-data": "node scripts/seedData.js",
+    "test": "node scripts/verifyApi.js"
+  },
+  "keywords": [
+    "nodejs",
+    "express",
+    "ecommerce",
+    "rest-api",
+    "inventory",
+    "orders",
+    "postman"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

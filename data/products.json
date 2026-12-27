@@ -1,0 +1,42 @@
+[
+  {
+    "productId": "PRD-1001",
+    "name": "Wireless Noise-Cancelling Headphones",
+    "category": "Electronics",
+    "price": 149.99,
+    "stockQuantity": 15,
+    "status": "ACTIVE"
+  },
+  {
+    "productId": "PRD-1002",
+    "name": "Mechanical Gaming Keyboard",
+    "category": "Electronics",
+    "price": 89.5,
+    "stockQuantity": 6,
+    "status": "ACTIVE"
+  },
+  {
+    "productId": "PRD-1003",
+    "name": "Ergonomic Office Chair",
+    "category": "Furniture",
+    "price": 249,
+    "stockQuantity": 8,
+    "status": "ACTIVE"
+  },
+  {
+    "productId": "PRD-1004",
+    "name": "Stainless Steel Water Bottle",
+    "category": "Accessories",
+    "price": 24.99,
+    "stockQuantity": 40,
+    "status": "ACTIVE"
+  },
+  {
+    "productId": "PRD-1005",
+    "name": "USB-C Multiport Hub",
+    "category": "Electronics",
+    "price": 39.99,
+    "stockQuantity": 4,
+    "status": "ACTIVE"
+  }
+]
